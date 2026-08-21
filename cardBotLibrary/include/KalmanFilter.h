@@ -10,9 +10,10 @@ struct KalmanFilter{
     :param: Eigen Matrix of 
     */
     double dt;
-    int n_, m_, c_;
+    int n_, m_, c_, q_coeff, r_coeff;
     Eigen::MatrixXd state_, prev_state_, variance_, z_, F_, B_, Q_, H_, R_; 
-    KalmanFilter(double timestep, int state_dim=9, int meas_dim=1, int control_dim = 2);
+    KalmanFilter(double timestep=0.01, int state_dim=9, int meas_dim=1, int control_dim = 2,
+                double q_coefficient=0.01, double r_coefficient=0.1);
 
     void predict(Eigen::MatrixXd prev_state);
     void update(Eigen::MatrixXd measurements);

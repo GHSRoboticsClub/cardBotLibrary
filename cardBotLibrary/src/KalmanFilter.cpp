@@ -5,21 +5,23 @@
 #include "KalmanFilter.h"
 
 
-KalmanFilter::KalmanFilter(double timestep, int state_dim, int meas_dim, int control_dim) : 
-                    dt(timestep), n_(state_dim), m_(meas_dim), c_(control_dim)
+KalmanFilter::KalmanFilter(double timestep, int state_dim, int meas_dim, int control_dim,
+                            double q_coefficient, double r_coefficient) : 
+                    dt(timestep), n_(state_dim), m_(meas_dim), c_(control_dim), 
+                    q_coeff(q_coefficient), r_coeff(r_coefficient)
 {
     // important state matrixes, meaning they change over time. Variance is not set
 
     state_ = Eigen::MatrixXd::Zero(n_, 1); // default 9x1 representing {x,vx,ax,y,vy,ay,theta,omega,alpha}
     variance_ = Eigen::MatrixXd::Zero(n_,n_); 
 
-    // important constant matrixes. These are NOT set yet, these are just rando numbos
+    // important constant matrixes. you have to set F,B,H and tune q_coeff and r_coeff
     
     F_ = Eigen::MatrixXd::Identity(n_, n_); // state transition matrix ... NOT usable as is
     B_ = Eigen::MatrixXd::Zero(n_ , c_); // control inputs to state var matrix transformation... NOT usable as is
-    Q_ = Eigen::MatrixXd::Identity(n_,n_) * 0.01; // variance increase over predictions... needs tuning to use
+    Q_ = Eigen::MatrixXd::Identity(n_,n_) * q_coeff; // variance increase over predictions... needs tuning on "0.01"
     H_ = Eigen::MatrixXd::Zero(m_,n_); // state var to encoded outputs ... NOT usable as is
-    R_ = Eigen::MatrixXd::Identity(m_, m_) * 0.1; // measurement variance ... needs tuning to use
+    R_ = Eigen::MatrixXd::Identity(m_, m_) * r_coeff; // measurement variance ... needs tuning on "0.1"
 }
 
 void KalmanFilter::predict(Eigen::MatrixXd control_inputs){
@@ -28,8 +30,13 @@ void KalmanFilter::predict(Eigen::MatrixXd control_inputs){
     variance_ = F_ * variance_ * F_.transpose() + Q_;
 }
 
-void KalmanFilter::update(Eigen::MatrixXd measurements){
-    Eigen::MatrixXd modified_meas = measurements;
+void KalmanFilter::update(Eigen::MatrixXd measurements){ 
+    // sophie todo tmrw, make this a 'switch/case' to several other update funcs.
+    //rn update is if measurement is just distance sensor facing in x-direction
+    double distance = measurements(0,0);
+    double X_wall = 0;
+    
+    Eigen::MatrixXd modified_meas = Eigen::MatrixXd::Constant(1,1,X_wall - distance);
     Eigen::MatrixXd y = modified_meas - H_ * state_;
 
     Eigen::MatrixXd K = variance_ * H_.transpose() * (H_ * variance_ * H_.transpose() + R_).inverse();

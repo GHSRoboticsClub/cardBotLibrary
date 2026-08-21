@@ -40,6 +40,7 @@
  * You should add more #includes here
  */
 //#include "okapi/api.hpp"
+#include "KalmanFilter.h"
 
 /**
  * If you find doing pros::Motor() to be tedious and you'd prefer just to do

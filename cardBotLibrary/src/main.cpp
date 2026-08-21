@@ -27,6 +27,60 @@ void initialize() {
 	pros::lcd::set_text(1, "Hello PROS User!");
 
 	pros::lcd::register_btn1_cb(on_center_button);
+
+	/*
+	below assumes dt = 0.01, state_dims=9, meas_dims=1, control_dims=2 
+	If you decide to change these values/setup, you must change F, B, H
+
+	q_coeff = 0.01, r_coeff = 0.1 ... you must tune these two values for Q, R
+	*/ 
+	double dt = 0.01;
+	const int state_dims = 9, meas_dims = 1, control_dims = 2;
+	double q_coeff = 0.01, r_coeff = 0.1;
+	
+	KalmanFilter kalman = KalmanFilter(dt, state_dims, meas_dims, control_dims,
+										q_coeff, r_coeff); 
+	/* 
+	F is state transition function 
+	*/
+	double F[] = {  1, dt, 0.5*dt*dt, 0, 0, 0, 0, 0, 0,
+				    0, 1, dt, 0, 0, 0, 0, 0, 0,
+				    0, 0, 1, 0, 0, 0, 0, 0, 0,
+				    0, 0, 0, 1, dt, 0.5*dt*dt, 0, 0, 0,
+				    0, 0, 0, 0, 1, dt, 0, 0, 0,
+					0, 0, 0, 0, 0, 1, 0, 0, 0,
+					0, 0, 0, 0, 0, 0, 1, dt, 0.5*dt*dt,
+					0, 0, 0, 0, 0, 0, 0, 1, dt, 
+					0, 0, 0, 0, 0, 0, 0, 0, 1 			}; // 9x9 
+
+	/*
+	B... for this implementation, there is no control input
+	we will just let Q increase variance over time
+	later, we may implement IMU or motor voltage as 'u'
+	and adjust the B accordingly. but for simplicity's sake, 
+	this should also work for now ^_^ .... 9x2 zeros
+	*/
+	double B[] = {	0, 0, 0, 0, 0, 0, 0, 0, 0,	 
+					0, 0, 0, 0, 0, 0, 0, 0, 0,}; 
+
+	/*
+	H ... for this implementation, 
+	'measurement' will be one distance sensor facing in the x-direction
+	we assume theta has no bearing which degrades very fast if 
+	assumption cos(theta) ~= 1 is not true. 
+	but that gets nonlinear so whatever.
+
+	but we should also design H for encoder ticks.  ... 1x9
+	*/
+	double H[] = { 	-1, 0, 0, 0, 0, 0, 0, 0, 0}; 
+
+	Eigen::Map<Eigen::Matrix<double, state_dims, state_dims, Eigen::RowMajor>> MatF(F); 
+	Eigen::Map<Eigen::Matrix<double, state_dims, control_dims, Eigen::RowMajor>> MatB(B); 
+	Eigen::Map<Eigen::Matrix<double, meas_dims, state_dims, Eigen::RowMajor>> MatH(H); 
+
+	kalman.set_F_(MatF);
+	kalman.set_B_(MatB);
+	kalman.set_H_(MatH);
 }
 
 /**
